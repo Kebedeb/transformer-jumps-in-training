@@ -15,5 +15,3 @@ commands and the list of signals computed.
   metrics.csv (behaviour) is fine.
 - Targets are pre-shifted by the task; y == -100 means unsupervised.
 - Analysis must be scripts, not hand-typed numbers.
-- After any notable task, add a short entry (3-5 sentences, plain prose, no
-  bullets) to logs/activity_log.md.

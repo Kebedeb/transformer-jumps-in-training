@@ -128,3 +128,12 @@ Running the architecture and learning-rate stress tests next.
 
 
 
+
+2026-11-19: Made four paper figures (paper/figures/fig1-fig4, PNG at 300 dpi and PDF)
+with the new script checkpoints_analysis/paper_figures.py. The figures show the
+behavioural jumps, attention entropy around t50 against controls, a signal × task
+status matrix with S3/S4 disagreements marked, and S1 sensitivity counts for both
+batches. Everything comes from the existing reports and run files, with no new
+analysis, and logs/paper_figures_report.md lists the sources and omissions for
+each figure. The script was run with `py -3.13` because matplotlib does not
+import under the default Python 3.14.

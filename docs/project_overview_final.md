@@ -124,7 +124,7 @@ A script compared every `*_main` run's `config.json` against the locked config f
 
 In order:
 
-1. **Converting the repo.** I started from the course repository and removed the tokenizer and text pipeline. I made the model return attention weights and residuals, made the loss skip -100 positions, fixed a seeding bug in the original, and wrote the three task generators and the checkpoint and signal pipeline.
+1. **Converting the repo.** I started from the course repository and removed the tokenizer and text pipeline. I made the model return attention weights and residuals, made the loss skip -100 positions and wrote the three task generators and the checkpoint and signal pipeline.
 
 2. **Moving to W&B.** Training metrics and per-checkpoint signals go to Weights & Biases, grouped by experiment name so seeds overlay. Local `metrics.csv` and `signals.csv` files are kept as the reference copy. W&B's `run.history()` downsamples to about 500 points, so analysis reads either the full history via `scan_history()` or the local CSVs. My first plots used W&B's default x-axis, where one unit is one evaluation instead of one step. I switched every panel to the `step` axis.
 
@@ -138,15 +138,12 @@ In order:
 
 7. **Determinism.** The code seeds Python, NumPy and PyTorch (including CUDA) and uses a separate seeded generator for batches. I didn't record any determinism check. The code doesn't call `torch.use_deterministic_algorithms` and the device is `"auto"`, so bit-exact reproduction hasn't been demonstrated.
 
-8. **Incomplete grokking seed 5.** The run stopped near step 4,500 when the disk filled. It has no `metrics.csv`, only 46 of the expected 151 checkpoints, and a zero-byte file at step 4,500. I renamed it with an `_INCOMPLETE` suffix and excluded it before the pre-registration, which freezes the data at 14 runs. The jump-detection script still lists it so the exclusion is visible. I didn't re-run it. Batch 2 has five grokking seeds.
+8. **Incomplete grokking seed 5.** The run stopped near step 4,500 when I ran out of disc space. It has no `metrics.csv`, only 46 of the expected 151 checkpoints, and a zero-byte file at step 4,500. I renamed it with an `_INCOMPLETE` suffix and excluded it before the pre-registration, which freezes the data at 14 runs. The jump-detection script still lists it so the exclusion is visible. I didn't re-run it. Batch 2 has five grokking seeds.
 
 9. **Jump detection and "t10."** The first version of `jump_detection.py` reported t10, t50, t90 and the width t90 − t10. ICL accuracy is already at or above 0.1 at step 10, because chance is 0.125, so t10 and the width mean nothing for ICL. I dropped them and used the rise time, t90 − t50, as the sharpness measure for all three tasks. I also added first-crossing versions of every threshold as a check. The two definitions agree for every induction and ICL seed and differ only for grokking seeds 1 and 3.
 
 10. **Shuffled-target option.** After the jump table and the pre-registration, I added `training.shuffle_targets` to the trainer (targets permuted across the batch at every step) for control C2. That went in before the controls and the confirmation batch.
 
-11. **Python versions.** Matplotlib wouldn't import under my default Python 3.14 because a package file had been overwritten by an unrelated script. The stress analysis and paper figures were run under Python 3.13.4 and NumPy 2.3.4. The main and confirmation analyses used Python 3.14.3 and NumPy 2.5.5. Re-running the sensitivity script reproduced `logs/sensitivity_results.md` apart from the version-control lines.
-
-*Where this comes from: `configs/*_v1.json`, `train_transformer.py`, `tracking.py`, `logs/activity_log.md`, `logs/run_results.md`, `docs/hypothesis.md`, each run's `config.json`.*
 
 ---
 

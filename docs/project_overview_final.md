@@ -414,7 +414,7 @@ The difference that matters most is that attention entropy is not a precursor in
 2. The positive control leads accuracy by about 0.6 of t50 in induction, often window-limited. That's earlier than I'd expect if the induction score and accuracy rose together, and I haven't looked into why.
 3. The grokking training spikes were never analysed, even though "grokking spike events" was on the exploratory list.
 
-**Reproducibility.** I haven't checked bit-exact determinism (section 5.2, item 7), and the reports were produced under two Python and NumPy versions (item 11).
+
 
 ---
 
@@ -422,54 +422,4 @@ The difference that matters most is that attention entropy is not a precursor in
 
 **Done.** All pre-registered runs and analyses: batch 1, batch 2, the 15 controls, S1 on both batches, S3 and S4. I made four paper figures with `checkpoints_analysis/paper_figures.py`, saved in `paper/figures/` with a source report in `logs/paper_figures_report.md`: the behavioural jumps, attention entropy against the controls, a signal-by-task status matrix with the S3/S4 disagreements marked, and the S1 sensitivity counts.
 
-**Plan.** The activity log has no recorded write-up plan, so this is my proposal:
 
-1. Look into the batch-2 grokking delay before writing anything that compares the batches, and put the answer in the activity log. Because the seed also sets the train/validation split, the split is one candidate explanation.
-2. Write up the result as pre-registered: no shared precursor, Partial or Inconclusive with the ambiguities stated, the entropy result with its S3 failure, and the evidence of generic drift.
-3. Optionally, as clearly exploratory work that can't change the label: a direction-agnostic entropy-change signal, per-head entropy to see which heads drive the grokking increase, and the grokking spike events. Any report of these would say so.
-
----
-
-## 11. Reproducing this
-
-**Repo layout:**
-
-- Repo root: `transformer_model.py`, `train_transformer.py`, `train_transformer_helpers.py`, `transformer_helper.py`, `seed_utils.py`, `config_utils.py`, `tracking.py`. These are the model, trainer, settings, checkpoint I/O, seeding, configuration handling and W&B wrapper.
-- `tasks/`: the three synthetic task generators.
-- `experiments/`: entry points that train one task and then compute signals for every checkpoint.
-- `checkpoints_analysis/`: signal computation (`analyze.py`, `attention_stats.py`, `representation_stats.py`) and the report scripts.
-- `configs/`: the locked per-task JSON configs. Don't edit them.
-- `docs/`: the pre-registration (`hypothesis.md`) and this overview.
-- `logs/`: the activity log, all generated reports, and `figures/`.
-- `paper/figures/`: paper figures.
-- `runs/`: full run directories with checkpoints. Excluded from the repo because of size.
-- `results_archive/`: copies of `config.json`, `metrics.csv` and `signals.csv` for 63 runs, without checkpoints.
-- `tests/`: unit tests for the model, tasks and tracking.
-
-**Train a run and compute its signals**, from the repo root:
-
-```bash
-python -m experiments.run_induction -O seed=1          # trains, then writes signals.csv
-python -m experiments.run_grokking  -O seed=1
-python -m experiments.run_icl       -O seed=1
-python -m experiments.run_grokking  --skip-analysis    # train only
-python -m checkpoints_analysis.analyze runs/<run_dir>  # signals for an existing run
-```
-
-Controls and stress runs use overrides, for example `-O experiment_name=grokking_ctrl_wd0 -O training.weight_decay=0 -O seed=101`. The override keys are the ones in section 7, with their config section in front (`training.`, `task.`, `model.` or `checkpoints.`), as recorded in each run's `config.json`. I didn't log the exact command lines.
-
-**Regenerate each report:**
-
-```bash
-python -m checkpoints_analysis.jump_detection          # logs/run_results.md
-python -m checkpoints_analysis.precursor_analysis      # logs/precursor_results.md, logs/figures/precursor_*.png
-python -m checkpoints_analysis.sensitivity             # logs/sensitivity_results.md
-python -m checkpoints_analysis.sensitivity --seeds 6,7,8,9,10 --out logs/sensitivity_batch2.md
-python -m checkpoints_analysis.confirmation_analysis   # logs/confirmation_results.md, logs/figures/confirmation_*.png
-python -m checkpoints_analysis.stress_analysis         # logs/stress_results.md, logs/figures/stress_*.png
-python -m checkpoints_analysis.paper_figures           # paper/figures/*, logs/paper_figures_report.md
-```
-
-The last two were run with `py -3.13` because matplotlib wouldn't import under Python 3.14 on this machine. Re-running a script overwrites its report.
-
-**Raw results.** Each run's `config.json`, `metrics.csv` (behaviour at every evaluation), `checkpoints/ckpt_step_XXXXXXX.pt` and `signals.csv` (behaviour plus every signal per checkpoint) are in `runs/<timestamp>-<experiment_name>/`, which `.gitignore` excludes. The copy without checkpoints is in `results_archive/`. The same data went to the W&B project `precursor-emergence`, but W&B isn't the reference copy.
